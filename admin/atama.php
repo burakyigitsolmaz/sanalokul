@@ -15,7 +15,10 @@ $arama    = trim((string) ($_GET['q'] ?? ''));
 
 $acilis = Yonetici::atamaAcilisi($acilisId);
 
-if ($acilis === null) {
+// Parametresiz açılış: 404 yerine seçim listesi göster.
+$secimListesi = $acilisId === 0;
+
+if (!$secimListesi && $acilis === null) {
     http_response_code(404);
 }
 
@@ -60,8 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $don();
 }
 
-$kayitlar = Yonetici::atamaKayitlari($acilisId);
-$adaylar  = Yonetici::atamaAdaylari($acilisId, $arama);
+$kayitlar = $secimListesi ? [] : Yonetici::atamaKayitlari($acilisId);
+$adaylar  = $secimListesi ? [] : Yonetici::atamaAdaylari($acilisId, $arama);
 
 $sayfaBaslik = 'Derse Atama';
 $aktifMenu   = 'panel';
@@ -69,6 +72,70 @@ $panelAktif  = 'atama';
 
 require dirname(__DIR__) . '/templates/admin_bas.php';
 ?>
+
+<?php if ($secimListesi): ?>
+    <?php $acilislar = Yonetici::atamaAcilislari(); ?>
+
+    <div class="sayfa-basligi">
+        <div>
+            <h1>Derse Atama</h1>
+            <p>Öğrenci atamak istediğiniz ders açılışını seçin.</p>
+        </div>
+        <a class="dugme dugme-hayalet dugme-kucuk" href="<?= e(url('admin/acilislar.php')) ?>">Açılışlara Dön</a>
+    </div>
+
+    <section class="kart">
+        <div class="kart-baslik">
+            <h3>Ders Açılışları</h3>
+            <span class="rozet"><?= e((string) count($acilislar)) ?></span>
+        </div>
+
+        <?php if ($acilislar === []): ?>
+            <div class="bos-durum">Henüz ders açılışı yok. Önce bir ders açılışı oluşturun.</div>
+        <?php else: ?>
+            <div class="tablo-sarmal">
+                <table class="tablo">
+                    <thead>
+                        <tr>
+                            <th>Ders</th>
+                            <th>Dönem</th>
+                            <th class="gizle-mobil">Öğretim Elemanı</th>
+                            <th class="metin-sag">Kayıtlı</th>
+                            <th class="metin-sag">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($acilislar as $a): ?>
+                            <tr>
+                                <td>
+                                    <strong><?= e($a['kod'] . ' · ' . $a['sube']) ?></strong>
+                                    <div class="metin-silik metin-kucuk"><?= e($a['ders_adi']) ?></div>
+                                </td>
+                                <td class="metin-kucuk">
+                                    <?= e($a['donem']) ?>
+                                    <?php if ((int) $a['donem_aktif'] === 1): ?>
+                                        <span class="rozet rozet-basari">Aktif</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="metin-kucuk gizle-mobil"><?= e(trim((string) $a['hoca'])) ?></td>
+                                <td class="metin-sag sayi"><?= e((string) $a['kayit']) ?></td>
+                                <td class="metin-sag">
+                                    <a class="dugme dugme-birincil dugme-kucuk"
+                                       href="<?= e(url('admin/atama.php?acilis=' . (int) $a['id'])) ?>">
+                                        Öğrenci Ata
+                                    </a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <?php require dirname(__DIR__) . '/templates/admin_son.php'; ?>
+    <?php return; ?>
+<?php endif; ?>
 
 <div class="sayfa-basligi">
     <div>

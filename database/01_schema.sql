@@ -262,13 +262,15 @@ CREATE TABLE notlar (
     `final`           DECIMAL(5,2)      NULL,
     ortalama          DECIMAL(5,2)      NULL COMMENT 'Trigger ile hesaplanır',
     harf_notu         VARCHAR(2)        NULL COMMENT 'Trigger ile hesaplanır',
+    ozel_durum        VARCHAR(10)       NULL COMMENT 'girmedi (F3) | devamsiz (F4)',
     guncelleme_zamani TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_not_ders_kaydi (ders_kaydi_id),
     CONSTRAINT fk_not_ders_kaydi FOREIGN KEY (ders_kaydi_id) REFERENCES ders_kayitlari (id)
         ON UPDATE CASCADE ON DELETE CASCADE,
     CONSTRAINT chk_not_vize CHECK (vize IS NULL OR vize BETWEEN 0 AND 100),
-    CONSTRAINT chk_not_final CHECK (`final` IS NULL OR `final` BETWEEN 0 AND 100)
+    CONSTRAINT chk_not_final CHECK (`final` IS NULL OR `final` BETWEEN 0 AND 100),
+    CONSTRAINT chk_not_ozel_durum CHECK (ozel_durum IS NULL OR ozel_durum IN ('girmedi', 'devamsiz'))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_turkish_ci;
 
 -- ---------------------------------------------------------------------

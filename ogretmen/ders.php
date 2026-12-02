@@ -80,6 +80,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $kayitId = (int) ($_POST['kayit_id'] ?? 0);
         $vize    = $notOku($_POST['vize'] ?? null);
         $final   = $notOku($_POST['final'] ?? null);
+        $ozel    = trim((string) ($_POST['ozel_durum'] ?? ''));
+
+        if (!in_array($ozel, ['', 'girmedi', 'devamsiz'], true)) {
+            $ozel = '';
+        }
+
+        if ($ozel !== '') {
+            $vize  = null;
+            $final = null;
+        }
 
         if (($vize !== null && ($vize < 0 || $vize > 100))
             || ($final !== null && ($final < 0 || $final > 100))) {
@@ -87,13 +97,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $don('ogrenciler');
         }
 
-        if (!Ogretmen::notKaydet($hocaId, $kayitId, $vize, $final)) {
+        if (!Ogretmen::notKaydet($hocaId, $kayitId, $vize, $final, $ozel !== '' ? $ozel : null)) {
             Auth::flash('hata', 'Öğrenci kaydı bu derse ait değil.');
             $don('ogrenciler');
         }
 
-        Auth::log('Not kaydedildi (vize: ' . ($vize ?? '-') . ', final: ' . ($final ?? '-') . ')', 'notlar', $kayitId);
-        Auth::flash('basari', 'Not kaydedildi. Ortalama ve harf notu otomatik hesaplandı.');
+        $ozelEtiket = match ($ozel) {
+            'girmedi'  => ', durum: sınava girmedi (F3)',
+            'devamsiz' => ', durum: devamsız (F4)',
+            default    => '',
+        };
+
+        Auth::log(
+            'Not kaydedildi (vize: ' . ($vize ?? '-') . ', final: ' . ($final ?? '-') . $ozelEtiket . ')',
+            'notlar',
+            $kayitId
+        );
+        Auth::flash('basari', $ozel !== ''
+            ? 'Özel durum kaydedildi. Harf notu otomatik olarak belirlendi.'
+            : 'Not kaydedildi. Ortalama ve harf notu otomatik hesaplandı.');
         $don('ogrenciler');
     }
 
@@ -327,6 +349,7 @@ require dirname(__DIR__) . '/templates/ogretmen_bas.php';
                             <th>Öğrenci</th>
                             <th class="metin-sag">Vize</th>
                             <th class="metin-sag">Final</th>
+                            <th class="metin-sag">Durum</th>
                             <th class="metin-sag">Ortalama</th>
                             <th class="metin-sag">Harf</th>
                             <th class="metin-sag gizle-mobil">Ödev</th>
@@ -335,7 +358,11 @@ require dirname(__DIR__) . '/templates/ogretmen_bas.php';
                     </thead>
                     <tbody>
                         <?php foreach ($ogrenciler as $ogrenci): ?>
-                            <?php $formId = 'not-' . (int) $ogrenci['kayit_id']; ?>
+                            <?php
+                            $formId     = 'not-' . (int) $ogrenci['kayit_id'];
+                            $ozelDurum  = (string) ($ogrenci['ozel_durum'] ?? '');
+                            $notPasif   = $ozelDurum !== '' ? 'disabled' : '';
+                            ?>
                             <tr>
                                 <td>
                                     <strong><?= e($ogrenci['ad_soyad']) ?></strong>
@@ -347,19 +374,31 @@ require dirname(__DIR__) . '/templates/ogretmen_bas.php';
                                 <td class="metin-sag">
                                     <input class="form-girdi not-girdi" type="number" step="0.01" min="0" max="100"
                                            name="vize" form="<?= e($formId) ?>" aria-label="Vize notu"
+                                           <?= $notPasif ?>
                                            value="<?= $ogrenci['vize'] !== null ? e((string) $ogrenci['vize']) : '' ?>">
                                 </td>
                                 <td class="metin-sag">
                                     <input class="form-girdi not-girdi" type="number" step="0.01" min="0" max="100"
                                            name="final" form="<?= e($formId) ?>" aria-label="Final notu"
+                                           <?= $notPasif ?>
                                            value="<?= $ogrenci['final_notu'] !== null ? e((string) $ogrenci['final_notu']) : '' ?>">
+                                </td>
+                                <td class="metin-sag">
+                                    <select class="form-girdi not-girdi not-durum" name="ozel_durum"
+                                            form="<?= e($formId) ?>" aria-label="Özel durum"
+                                            onchange="this.closest('tr').querySelectorAll('input.not-girdi').forEach(function (g) { g.disabled = this.value !== ''; }.bind(this))">
+                                        <option value="" <?= $ozelDurum === '' ? 'selected' : '' ?>>Normal</option>
+                                        <option value="girmedi" <?= $ozelDurum === 'girmedi' ? 'selected' : '' ?>>Sınava girmedi (F3)</option>
+                                        <option value="devamsiz" <?= $ozelDurum === 'devamsiz' ? 'selected' : '' ?>>Devamsız (F4)</option>
+                                    </select>
                                 </td>
                                 <td class="metin-sag sayi">
                                     <strong><?= $ogrenci['ortalama'] !== null ? e(number_format((float) $ogrenci['ortalama'], 2, ',', '.')) : '—' ?></strong>
                                 </td>
                                 <td class="metin-sag">
                                     <?php if ($ogrenci['harf_notu'] !== null): ?>
-                                        <span class="rozet <?= e(Ogrenci::harfSinifi((string) $ogrenci['harf_notu'])) ?>">
+                                        <span class="rozet <?= e(Ogrenci::harfSinifi((string) $ogrenci['harf_notu'])) ?>"
+                                              title="<?= e(Ogrenci::harfAciklama((string) $ogrenci['harf_notu'])) ?>">
                                             <?= e($ogrenci['harf_notu']) ?>
                                         </span>
                                     <?php else: ?>
@@ -387,7 +426,8 @@ require dirname(__DIR__) . '/templates/ogretmen_bas.php';
             </div>
             <p class="metin-silik metin-kucuk mt-2">
                 Boş bırakılan not silinir. Ortalama ve harf notu kaydettiğinizde veritabanı trigger'ı
-                tarafından otomatik hesaplanır.
+                tarafından otomatik hesaplanır. Öğrenci sınava girmediyse <strong>F3</strong>,
+                derse devam etmediyse <strong>F4</strong> seçin; bu durumda vize/final alanları yok sayılır.
             </p>
         <?php endif; ?>
     </section>

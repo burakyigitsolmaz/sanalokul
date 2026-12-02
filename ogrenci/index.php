@@ -33,21 +33,7 @@ $bugununProgrami = array_values(array_filter($program, static fn (array $p): boo
 $duyurular = array_slice(Ogrenci::duyurular((int) $kullanici['id'], 4), 0, 4);
 
 $ortalama = $ozet['ortalama'];
-$harf = null;
-
-if ($ortalama !== null) {
-    $harf = match (true) {
-        $ortalama >= 90 => 'AA',
-        $ortalama >= 85 => 'BA',
-        $ortalama >= 80 => 'BB',
-        $ortalama >= 75 => 'CB',
-        $ortalama >= 70 => 'CC',
-        $ortalama >= 65 => 'DC',
-        $ortalama >= 60 => 'DD',
-        $ortalama >= 50 => 'FD',
-        default         => 'FF',
-    };
-}
+$harf = Ogrenci::harfHesapla($ortalama !== null ? (float) $ortalama : null);
 
 $kayitliDers = count($aktifDersler);
 $notluDers   = $ozet['notlu'];

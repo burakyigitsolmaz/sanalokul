@@ -16,6 +16,7 @@ $program       = [];
 $duyurular     = [];
 $yemek         = null;
 $yemekBugun    = false;
+$yemekGecmis   = false;
 $hataMesaji    = null;
 
 try {
@@ -67,7 +68,18 @@ try {
         $yemek = $sonrakiSorgu->fetch() ?: null;
     }
 
+    // Hiç ileri tarihli menü yoksa (senkron gecikmişse) en son yayınlananı göster;
+    // böylece kart ana sayfadan tamamen kaybolmaz.
+    if ($yemek === null) {
+        $gecmisSorgu = $pdo->prepare(
+            'SELECT * FROM yemek_menuleri ORDER BY tarih DESC LIMIT 1'
+        );
+        $gecmisSorgu->execute();
+        $yemek = $gecmisSorgu->fetch() ?: null;
+    }
+
     $yemekBugun = $yemek !== null && (string) $yemek['tarih'] === date('Y-m-d');
+    $yemekGecmis = $yemek !== null && (string) $yemek['tarih'] < date('Y-m-d');
 
     // Son haberler (senkron veritabanından gelir)
     $haberler = Senkron::haberOzeti(4);
@@ -101,9 +113,9 @@ $ozellikler = [
     ],
     [
         'ad'       => 'Yemekhane',
-        'aciklama' => 'Günlük yemek menüsünü ve kalori bilgilerini gör.',
-        'durum'    => $yemek !== null ? 'hazir' : 'yakinda',
-        'yol'      => null,
+        'aciklama' => 'Aylık yemek menüsünü takvim üzerinde ve kalori bilgileriyle gör.',
+        'durum'    => 'hazir',
+        'yol'      => url('yemek.php'),
     ],
     [
         'ad'       => 'Ödevler',
@@ -234,13 +246,16 @@ require __DIR__ . '/templates/header.php';
 <?php if ($yemek !== null): ?>
     <section class="kart mt-2">
         <div class="kart-baslik">
-            <h3><?= $yemekBugun ? 'Bugünün Yemek Menüsü' : 'Sonraki Yemek Menüsü' ?></h3>
+            <h3><?= $yemekBugun ? 'Bugünün Yemek Menüsü' : ($yemekGecmis ? 'Son Yayınlanan Yemek Menüsü' : 'Sonraki Yemek Menüsü') ?></h3>
             <span class="rozet rozet-vurgu">
                 <?= e(date('d.m.Y', strtotime((string) $yemek['tarih']))) ?>
                 <?php if (!empty($yemek['toplam_kcal'])): ?>
                     · <?= e((string) $yemek['toplam_kcal']) ?> kcal
                 <?php endif; ?>
             </span>
+            <a class="dugme dugme-hayalet dugme-kucuk" style="margin-left:auto" href="<?= e(url('yemek.php')) ?>">
+                Aylık takvim
+            </a>
         </div>
         <div class="izgara izgara-4" style="gap:12px">
             <?php

@@ -32,6 +32,7 @@ $dersOzet = $pdo->query(
 )->fetchAll();
 
 [$loglar] = Yonetici::loglar('', '', 8, 0);
+$girisOzet = Yonetici::girisOzeti();
 
 $sayfaBaslik = 'Yönetici Paneli';
 $aktifMenu   = 'panel';
@@ -50,6 +51,16 @@ require dirname(__DIR__) . '/templates/admin_bas.php';
         <a class="dugme dugme-hayalet dugme-kucuk" href="<?= e(url('admin/atama.php')) ?>">Derse Atama</a>
     </div>
 </div>
+
+<?php if ($girisOzet['son24_basarisiz'] > 0): ?>
+    <div class="uyari uyari-uyari" style="margin-bottom:16px">
+        <span class="uyari-ikon">!</span>
+        <span>
+            Son 24 saatte <strong><?= e((string) $girisOzet['son24_basarisiz']) ?></strong> başarısız giriş denemesi var.
+            <a class="baglanti" href="<?= e(url('admin/loglar.php?sekme=giris&durum=basarisiz')) ?>">Denemeleri gör →</a>
+        </span>
+    </div>
+<?php endif; ?>
 
 <div class="izgara izgara-4" style="margin-bottom:16px">
     <div class="stat-kart">
@@ -175,6 +186,10 @@ require dirname(__DIR__) . '/templates/admin_bas.php';
             <a class="hizli-kutu" href="<?= e(url('admin/csv.php')) ?>">
                 <strong>CSV Aktar</strong>
                 <span>Toplu öğrenci ekle</span>
+            </a>
+            <a class="hizli-kutu" href="<?= e(url('admin/loglar.php?sekme=giris')) ?>">
+                <strong>Giriş Denemeleri</strong>
+                <span><?= e((string) $girisOzet['son24_basarisiz']) ?> başarısız deneme (24 saat)</span>
             </a>
             <a class="hizli-kutu" href="<?= e(url('admin/raporlar.php')) ?>">
                 <strong>Raporlar</strong>

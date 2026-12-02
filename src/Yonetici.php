@@ -987,6 +987,79 @@ final class Yonetici
     }
 
     // ------------------------------------------------------------------
+    // Giriş denemeleri
+    // ------------------------------------------------------------------
+
+    /**
+     * Başarılı/başarısız giriş denemelerini listeler.
+     *
+     * @param string $durum '' (tümü) | 'basarili' | 'basarisiz'
+     * @return array{0: list<array<string, mixed>>, 1: int}
+     */
+    public static function girisDenemeleri(
+        string $arama = '',
+        string $durum = '',
+        int $limit = 50,
+        int $offset = 0
+    ): array {
+        $nerede = ' WHERE 1 = 1';
+        $param = [];
+
+        if ($arama !== '') {
+            $nerede .= ' AND (g.eposta LIKE :ara OR g.ip LIKE :ara)';
+            $param['ara'] = '%' . $arama . '%';
+        }
+
+        if ($durum === 'basarili') {
+            $nerede .= ' AND g.basarili = 1';
+        } elseif ($durum === 'basarisiz') {
+            $nerede .= ' AND g.basarili = 0';
+        }
+
+        $sayi = Database::get()->prepare('SELECT COUNT(*) FROM giris_denemeleri g' . $nerede);
+        $sayi->execute($param);
+        $toplam = (int) $sayi->fetchColumn();
+
+        $sql = 'SELECT g.id, g.eposta, g.ip, g.basarili, g.zaman,
+                       k.id AS kullanici_id,
+                       CONCAT(COALESCE(k.ad, ""), " ", COALESCE(k.soyad, "")) AS kim
+                FROM giris_denemeleri g
+                    LEFT JOIN kullanicilar k ON k.eposta = g.eposta'
+            . $nerede
+            . ' ORDER BY g.id DESC LIMIT ' . max(1, min(200, $limit))
+            . ' OFFSET ' . max(0, $offset);
+
+        $sorgu = Database::get()->prepare($sql);
+        $sorgu->execute($param);
+
+        return [$sorgu->fetchAll(), $toplam];
+    }
+
+    /**
+     * Giriş denemeleri özet sayaçları (panel kartı için).
+     *
+     * @return array{son24_basarisiz: int, son24_basarili: int, toplam_basarisiz: int, farkli_ip: int}
+     */
+    public static function girisOzeti(): array
+    {
+        $satir = Database::get()->query(
+            "SELECT
+                SUM(zaman >= NOW() - INTERVAL 24 HOUR AND basarili = 0) AS son24_basarisiz,
+                SUM(zaman >= NOW() - INTERVAL 24 HOUR AND basarili = 1) AS son24_basarili,
+                SUM(basarili = 0)                                        AS toplam_basarisiz,
+                COUNT(DISTINCT IF(basarili = 0, ip, NULL))               AS farkli_ip
+             FROM giris_denemeleri"
+        )->fetch();
+
+        return [
+            'son24_basarisiz'  => (int) ($satir['son24_basarisiz'] ?? 0),
+            'son24_basarili'   => (int) ($satir['son24_basarili'] ?? 0),
+            'toplam_basarisiz' => (int) ($satir['toplam_basarisiz'] ?? 0),
+            'farkli_ip'        => (int) ($satir['farkli_ip'] ?? 0),
+        ];
+    }
+
+    // ------------------------------------------------------------------
     // CSV içe aktarma
     // ------------------------------------------------------------------
 

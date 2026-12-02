@@ -98,8 +98,9 @@ require dirname(__DIR__) . '/templates/panel_bas.php';
 <section class="kart">
     <div class="kart-baslik"><h3>Not Sistemi</h3></div>
     <div class="not-anahtar">
-        <?php foreach (['AA' => '90+', 'BA' => '85-89', 'BB' => '80-84', 'CB' => '75-79', 'CC' => '70-74', 'DC' => '65-69', 'DD' => '60-64', 'FD' => '50-59', 'FF' => '0-49'] as $harf => $aralik): ?>
-            <span class="rozet <?= e(Ogrenci::harfSinifi($harf)) ?>">
+        <?php foreach (Ogrenci::NOT_ARALIKLARI as $harf => $aralik): ?>
+            <span class="rozet <?= e(Ogrenci::harfSinifi($harf)) ?>"
+                  title="<?= e(Ogrenci::harfAciklama($harf)) ?>">
                 <?= e($harf) ?> <span class="metin-kucuk">· <?= e($aralik) ?></span>
             </span>
         <?php endforeach; ?>

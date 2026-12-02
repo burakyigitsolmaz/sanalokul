@@ -14,27 +14,36 @@ DELIMITER $$
 -- 1) Not ortalaması ve harf notu otomatik hesaplama (INSERT)
 --    Varsayım: vize %40, final %60. Hoca farklı oran isterse buradaki
 --    0.40 / 0.60 değerleri değiştirilir.
+--    Ölçek: A, B1, B2, B3, C1, C2, C3 (başarılı) / F1, F2 (başarısız)
+--    F3 = sınava girmedi, F4 = devamsız (ozel_durum alanı ile işaretlenir)
 -- ---------------------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_notlar_hesapla_ins$$
 CREATE TRIGGER trg_notlar_hesapla_ins
 BEFORE INSERT ON notlar
 FOR EACH ROW
 BEGIN
-    IF NEW.vize IS NULL OR NEW.`final` IS NULL THEN
+    IF NEW.ozel_durum IS NOT NULL THEN
+        SET NEW.ortalama  = NULL;
+        SET NEW.harf_notu = CASE NEW.ozel_durum
+            WHEN 'girmedi'  THEN 'F3'
+            WHEN 'devamsiz' THEN 'F4'
+            ELSE NULL
+        END;
+    ELSEIF NEW.vize IS NULL OR NEW.`final` IS NULL THEN
         SET NEW.ortalama  = NULL;
         SET NEW.harf_notu = NULL;
     ELSE
         SET NEW.ortalama = ROUND(NEW.vize * 0.40 + NEW.`final` * 0.60, 2);
         SET NEW.harf_notu = CASE
-            WHEN NEW.ortalama >= 90 THEN 'AA'
-            WHEN NEW.ortalama >= 85 THEN 'BA'
-            WHEN NEW.ortalama >= 80 THEN 'BB'
-            WHEN NEW.ortalama >= 75 THEN 'CB'
-            WHEN NEW.ortalama >= 70 THEN 'CC'
-            WHEN NEW.ortalama >= 65 THEN 'DC'
-            WHEN NEW.ortalama >= 60 THEN 'DD'
-            WHEN NEW.ortalama >= 50 THEN 'FD'
-            ELSE 'FF'
+            WHEN NEW.ortalama >= 90 THEN 'A'
+            WHEN NEW.ortalama >= 85 THEN 'B1'
+            WHEN NEW.ortalama >= 80 THEN 'B2'
+            WHEN NEW.ortalama >= 75 THEN 'B3'
+            WHEN NEW.ortalama >= 70 THEN 'C1'
+            WHEN NEW.ortalama >= 65 THEN 'C2'
+            WHEN NEW.ortalama >= 60 THEN 'C3'
+            WHEN NEW.ortalama >= 50 THEN 'F1'
+            ELSE 'F2'
         END;
     END IF;
 END$$
@@ -47,21 +56,28 @@ CREATE TRIGGER trg_notlar_hesapla_upd
 BEFORE UPDATE ON notlar
 FOR EACH ROW
 BEGIN
-    IF NEW.vize IS NULL OR NEW.`final` IS NULL THEN
+    IF NEW.ozel_durum IS NOT NULL THEN
+        SET NEW.ortalama  = NULL;
+        SET NEW.harf_notu = CASE NEW.ozel_durum
+            WHEN 'girmedi'  THEN 'F3'
+            WHEN 'devamsiz' THEN 'F4'
+            ELSE NULL
+        END;
+    ELSEIF NEW.vize IS NULL OR NEW.`final` IS NULL THEN
         SET NEW.ortalama  = NULL;
         SET NEW.harf_notu = NULL;
     ELSE
         SET NEW.ortalama = ROUND(NEW.vize * 0.40 + NEW.`final` * 0.60, 2);
         SET NEW.harf_notu = CASE
-            WHEN NEW.ortalama >= 90 THEN 'AA'
-            WHEN NEW.ortalama >= 85 THEN 'BA'
-            WHEN NEW.ortalama >= 80 THEN 'BB'
-            WHEN NEW.ortalama >= 75 THEN 'CB'
-            WHEN NEW.ortalama >= 70 THEN 'CC'
-            WHEN NEW.ortalama >= 65 THEN 'DC'
-            WHEN NEW.ortalama >= 60 THEN 'DD'
-            WHEN NEW.ortalama >= 50 THEN 'FD'
-            ELSE 'FF'
+            WHEN NEW.ortalama >= 90 THEN 'A'
+            WHEN NEW.ortalama >= 85 THEN 'B1'
+            WHEN NEW.ortalama >= 80 THEN 'B2'
+            WHEN NEW.ortalama >= 75 THEN 'B3'
+            WHEN NEW.ortalama >= 70 THEN 'C1'
+            WHEN NEW.ortalama >= 65 THEN 'C2'
+            WHEN NEW.ortalama >= 60 THEN 'C3'
+            WHEN NEW.ortalama >= 50 THEN 'F1'
+            ELSE 'F2'
         END;
     END IF;
 END$$

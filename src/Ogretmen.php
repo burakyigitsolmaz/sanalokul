@@ -104,7 +104,8 @@ final class Ogretmen
                    k.id AS ogrenci_id, k.numara,
                    CONCAT(k.ad, ' ', k.soyad) AS ad_soyad,
                    op.sinif,
-                   n.vize, n.`final` AS final_notu, n.ortalama, n.harf_notu, n.guncelleme_zamani,
+                   n.vize, n.`final` AS final_notu, n.ortalama, n.harf_notu, n.ozel_durum,
+                   n.guncelleme_zamani,
                    (SELECT COUNT(*) FROM teslimler t
                         JOIN odevler o ON o.id = t.odev_id
                      WHERE o.ders_acilis_id = dk.ders_acilis_id
@@ -128,10 +129,25 @@ final class Ogretmen
      * Vize/final notunu kaydeder veya günceller.
      * Ortalama ve harf notu veritabanı trigger'ı tarafından hesaplanır.
      *
+     * $ozelDurum dolu ise ('girmedi' => F3, 'devamsiz' => F4) vize/final
+     * değerleri yok sayılır; harf notunu trigger özel duruma göre yazar.
+     *
      * @return bool Ders kaydı hocaya ait değilse false
      */
-    public static function notKaydet(int $hocaId, int $kayitId, ?float $vize, ?float $final): bool
-    {
+    public static function notKaydet(
+        int $hocaId,
+        int $kayitId,
+        ?float $vize,
+        ?float $final,
+        ?string $ozelDurum = null
+    ): bool {
+        $ozelDurum = in_array($ozelDurum, ['girmedi', 'devamsiz'], true) ? $ozelDurum : null;
+
+        if ($ozelDurum !== null) {
+            $vize  = null;
+            $final = null;
+        }
+
         $kontrol = Database::get()->prepare(
             'SELECT dk.id
              FROM ders_kayitlari dk
@@ -148,16 +164,18 @@ final class Ogretmen
         self::oturumDegiskenleri();
 
         $sorgu = Database::get()->prepare(
-            'INSERT INTO notlar (ders_kaydi_id, vize, `final`)
-             VALUES (:kayit, :vize, :final)
+            'INSERT INTO notlar (ders_kaydi_id, vize, `final`, ozel_durum)
+             VALUES (:kayit, :vize, :final, :ozel)
              ON DUPLICATE KEY UPDATE
                  vize = VALUES(vize),
-                 `final` = VALUES(`final`)'
+                 `final` = VALUES(`final`),
+                 ozel_durum = VALUES(ozel_durum)'
         );
         $sorgu->execute([
             'kayit' => $kayitId,
             'vize'  => $vize,
             'final' => $final,
+            'ozel'  => $ozelDurum,
         ]);
 
         return true;

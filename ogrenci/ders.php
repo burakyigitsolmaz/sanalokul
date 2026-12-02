@@ -99,9 +99,14 @@ require dirname(__DIR__) . '/templates/panel_bas.php';
         <div class="etiket">Harf Notu</div>
         <div class="deger"><?= $ders['harf_notu'] !== null ? e($ders['harf_notu']) : '—' ?></div>
         <div class="alt">
-            <?= $ders['harf_notu'] !== null && Ogrenci::harfPuani((string) $ders['harf_notu']) !== null
-                ? e(number_format((float) Ogrenci::harfPuani((string) $ders['harf_notu']), 2, ',', '.')) . ' / 4.00'
-                : 'henüz oluşmadı' ?>
+            <?php if ($ders['harf_notu'] !== null): ?>
+                <?= e(Ogrenci::harfAciklama((string) $ders['harf_notu'])) ?>
+                <?php if (Ogrenci::harfPuani((string) $ders['harf_notu']) !== null): ?>
+                    · <?= e(number_format((float) Ogrenci::harfPuani((string) $ders['harf_notu']), 2, ',', '.')) ?> / 4.00
+                <?php endif; ?>
+            <?php else: ?>
+                henüz oluşmadı
+            <?php endif; ?>
         </div>
     </div>
 </div>

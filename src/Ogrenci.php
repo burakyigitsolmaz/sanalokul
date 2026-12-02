@@ -12,15 +12,53 @@ final class Ogrenci
 {
     /** Harf notu -> 4'lük sistemdeki puan. */
     public const HARF_PUAN = [
-        'AA' => 4.00,
-        'BA' => 3.50,
-        'BB' => 3.00,
-        'CB' => 2.50,
-        'CC' => 2.00,
-        'DC' => 1.50,
-        'DD' => 1.00,
-        'FD' => 0.50,
-        'FF' => 0.00,
+        'A'  => 4.00,
+        'B1' => 3.50,
+        'B2' => 3.25,
+        'B3' => 3.00,
+        'C1' => 2.75,
+        'C2' => 2.50,
+        'C3' => 2.00,
+        'F1' => 1.50,
+        'F2' => 0.00,
+        'F3' => 0.00,
+        'F4' => 0.00,
+    ];
+
+    /** Başarılı sayılan harf notları (F1 ve sonrası başarısızdır). */
+    public const BASARILI_NOTLAR = ['A', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3'];
+
+    /** Harf notlarının okunabilir karşılığı (arayüzde açıklama olarak kullanılır). */
+    public const HARF_ACIKLAMA = [
+        'A'  => 'Pekiyi',
+        'B1' => 'İyi',
+        'B2' => 'İyi',
+        'B3' => 'İyi',
+        'C1' => 'Orta',
+        'C2' => 'Orta',
+        'C3' => 'Orta',
+        'F1' => 'Başarısız',
+        'F2' => 'Başarısız',
+        'F3' => 'Sınava girmedi',
+        'F4' => 'Devamsız',
+    ];
+
+    /**
+     * Harf notu ölçeği ve puan aralıkları (arayüzdeki açıklama tablosu için).
+     * Sıra, trigger'daki CASE sırasıyla aynıdır.
+     */
+    public const NOT_ARALIKLARI = [
+        'A'  => '90-100',
+        'B1' => '85-89',
+        'B2' => '80-84',
+        'B3' => '75-79',
+        'C1' => '70-74',
+        'C2' => '65-69',
+        'C3' => '60-64',
+        'F1' => '50-59',
+        'F2' => '0-49',
+        'F3' => 'Sınava girmedi',
+        'F4' => 'Devamsız',
     ];
 
     private function __construct()
@@ -357,7 +395,7 @@ final class Ogrenci
             $akts  += (int) $satir['akts'];
             $puanToplam += $puan * (int) $satir['kredi'];
 
-            if ($puan >= 2.0) {
+            if (self::harfBasarili($satir['harf_notu'] ?? null)) {
                 $basarili++;
             }
 
@@ -389,16 +427,60 @@ final class Ogrenci
      */
     public static function harfSinifi(?string $harf): string
     {
-        $puan = self::harfPuani($harf);
-
-        if ($puan === null) {
+        if ($harf === null || $harf === '') {
             return '';
         }
 
+        $harf = strtoupper($harf);
+
+        if (!isset(self::HARF_PUAN[$harf])) {
+            return '';
+        }
+
+        return in_array($harf, self::BASARILI_NOTLAR, true) ? 'rozet-basari' : 'rozet-hata';
+    }
+
+    /**
+     * Harf notu başarılı mı? (A, B1, B2, B3, C1, C2, C3)
+     */
+    public static function harfBasarili(?string $harf): bool
+    {
+        return $harf !== null
+            && in_array(strtoupper($harf), self::BASARILI_NOTLAR, true);
+    }
+
+    /**
+     * Harf notunun açıklaması (Pekiyi, İyi, Orta, Başarısız, Sınava girmedi...).
+     */
+    public static function harfAciklama(?string $harf): string
+    {
+        if ($harf === null || $harf === '') {
+            return '';
+        }
+
+        return self::HARF_ACIKLAMA[strtoupper($harf)] ?? '';
+    }
+
+    /**
+     * Ortalamadan harf notu üretir (trigger'daki ölçeğin PHP karşılığı).
+     * F3/F4 yalnızca özel durumla atanır; burada üretilmez.
+     */
+    public static function harfHesapla(?float $ortalama): ?string
+    {
+        if ($ortalama === null) {
+            return null;
+        }
+
         return match (true) {
-            $puan >= 2.5 => 'rozet-basari',
-            $puan >= 1.5 => 'rozet-uyari',
-            default      => 'rozet-hata',
+            $ortalama >= 90 => 'A',
+            $ortalama >= 85 => 'B1',
+            $ortalama >= 80 => 'B2',
+            $ortalama >= 75 => 'B3',
+            $ortalama >= 70 => 'C1',
+            $ortalama >= 65 => 'C2',
+            $ortalama >= 60 => 'C3',
+            $ortalama >= 50 => 'F1',
+            default         => 'F2',
         };
     }
 

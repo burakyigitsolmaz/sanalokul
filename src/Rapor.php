@@ -163,7 +163,8 @@ final class Rapor
         $sorgu = Database::get()->prepare(
             'SELECT harf_notu, adet FROM v_harf_notu_dagilimi
              WHERE donem_id = :donem
-             ORDER BY FIELD(harf_notu, "AA", "BA", "BB", "CB", "CC", "DC", "DD", "FD", "FF", "-")'
+             ORDER BY FIELD(harf_notu, "A", "B1", "B2", "B3", "C1", "C2", "C3",
+                            "F1", "F2", "F3", "F4", "-")'
         );
         $sorgu->execute(['donem' => $donemId]);
 

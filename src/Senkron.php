@@ -264,14 +264,24 @@ final class Senkron
                 // Geçmiş aya ait ilk satırı (ör. ay sonu) da tutmak istiyoruz
             }
 
+            // Sütunlar: B çorba, C ana yemek, D yardımcı yemek, E tatlı/salata,
+            // F günün toplam enerjisi ("1249 KKAL"). F bir yemek adı değildir.
             $corba = self::ayikla($h['B'] ?? '');
             $ana   = self::ayikla($h['C'] ?? '');
             $yard  = self::ayikla($h['D'] ?? '');
-            $salata = self::ayikla($h['E'] ?? '');
-            $tatli = self::ayikla($h['F'] ?? '');
+            $ek    = self::ayikla($h['E'] ?? '');
 
             if ($corba['ad'] === '' && $ana['ad'] === '') {
                 continue;
+            }
+
+            $toplam = self::kcalAyiklaToplam($h['F'] ?? '')
+                ?? self::kcalAyiklaToplam($h['G'] ?? '');
+
+            if ($toplam === null) {
+                $toplam = ($corba['kcal'] ?? 0) + ($ana['kcal'] ?? 0)
+                    + ($yard['kcal'] ?? 0) + ($ek['kcal'] ?? 0);
+                $toplam = $toplam > 0 ? $toplam : null;
             }
 
             $kayitlar[] = [
@@ -282,9 +292,9 @@ final class Senkron
                 'ana_kcal'       => $ana['kcal'],
                 'yardimci_yemek' => self::kisalt($yard['ad'], 120),
                 'yardimci_kcal'  => $yard['kcal'],
-                'tatli_salata'   => self::kisalt(trim($salata['ad'] . ' / ' . $tatli['ad'], ' /'), 150),
-                'ek_kcal'        => ($salata['kcal'] ?? 0) + ($tatli['kcal'] ?? 0) ?: null,
-                'toplam_kcal'    => self::kcalAyiklaToplam($h['G'] ?? '') ?: ($corba['kcal'] ?? 0) + ($ana['kcal'] ?? 0) + ($yard['kcal'] ?? 0) + ($tatli['kcal'] ?? 0) + ($salata['kcal'] ?? 0) ?: null,
+                'tatli_salata'   => self::kisalt($ek['ad'], 120),
+                'ek_kcal'        => $ek['kcal'],
+                'toplam_kcal'    => $toplam,
             ];
         }
 

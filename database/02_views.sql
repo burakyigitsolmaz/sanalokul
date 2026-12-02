@@ -204,7 +204,8 @@ WHERE dk.durum = 'aktif'
 GROUP BY dn.id, dn.ad, n.harf_notu
 ORDER BY dn.id DESC,
          FIELD(COALESCE(n.harf_notu, '-'),
-               'AA', 'BA', 'BB', 'CB', 'CC', 'DC', 'DD', 'FD', 'FF', '-');
+               'A', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3',
+               'F1', 'F2', 'F3', 'F4', '-');
 
 -- ---------------------------------------------------------------------
 -- 8) Bölüm bazında öğrenci, ders ve başarı özeti

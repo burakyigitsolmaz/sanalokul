@@ -17,6 +17,7 @@ $kullanici = Auth::kullanici();
 
 $menuOgeleri = [
     ['ad' => 'Ana Sayfa', 'yol' => url(''), 'anahtar' => 'ana'],
+    ['ad' => 'Yemekhane', 'yol' => url('yemek.php'), 'anahtar' => 'yemek'],
 ];
 
 if ($kullanici !== null) {

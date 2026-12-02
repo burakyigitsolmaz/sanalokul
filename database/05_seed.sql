@@ -371,7 +371,7 @@ INSERT INTO odevler (id, ders_acilis_id, baslik, aciklama, son_teslim, maks_puan
 
     (8, 10, 'Yapay Zeka ile Sınıflandırma',
      'Verilen veri kümesi üzerinde bir sınıflandırma modeli eğitin; doğruluk, kesinlik ve duyarlılık metriklerini raporlayın.',
-     '2026-12-05 23:59:00', 100),
+     '2026-12-08 23:59:00', 100),
 
     (9, 11, 'JOIN Sorguları Uygulaması',
      'Verilen şema üzerinde 5 farklı JOIN sorgusu yazın; her sorgunun amacını birer cümleyle açıklayın.',
@@ -383,11 +383,11 @@ INSERT INTO odevler (id, ders_acilis_id, baslik, aciklama, son_teslim, maks_puan
 
     (11, 13, 'Assembler Döngü Örneği',
      '1''den 100''e kadar sayıları toplayan assembler programını yazın ve yazmaç değerlerini adım adım açıklayın.',
-     '2026-12-02 23:59:00', 100),
+     '2026-12-05 23:59:00', 100),
 
     (12, 16, 'Dönem Projesi Ara Raporu',
      'Proje konusu, gereksinim listesi, veritabanı taslağı ve iş planını içeren ara raporu teslim edin (en az 5 sayfa).',
-     '2026-12-10 23:59:00', 100)
+     '2026-12-13 23:59:00', 100)
 ON DUPLICATE KEY UPDATE
     ders_acilis_id = VALUES(ders_acilis_id),
     baslik = VALUES(baslik),
